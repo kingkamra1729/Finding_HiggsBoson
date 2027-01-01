@@ -1,0 +1,16 @@
+[project]
+name = "find-the-higgs"
+version = "1.0.0"
+description = "Weigh the Higgs boson using CERN's real collisions"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 128
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E731", "B905"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

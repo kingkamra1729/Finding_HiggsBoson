@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Find the Higgs</title>
+<meta name="description" content="Turn a real CERN collision around in 3D, then find and weigh the Higgs boson yourself.">
+<meta property="og:title" content="Find the Higgs">
+<meta property="og:description" content="Turn a real CERN collision around in 3D, then find and weigh the Higgs boson yourself.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23101216'/%3E%3Cpath d='M16 16 5 8M16 16 27 6M16 16 9 28M16 16 26 23' stroke='%23ff5a4a' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root { --bg:#fff; --ink:#191919; --soft:#5f5f5f; --grid:#e7e7e7; --axis:#c2c2c2; --blue:#257de0; --orange:#f47230; --panel:#f4f5f6; color-scheme:light; }
+@media (prefers-color-scheme: dark) { :root { --bg:#191919; --ink:#efefef; --soft:#a6a6a6; --grid:#303030; --axis:#474747; --blue:#338ced; --orange:#e76624; --panel:#242527; color-scheme:dark; } }
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } }
+body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; }
+.wrap { max-width:1000px; margin:0 auto; padding:0 20px; }
+header { background:#0b0c0f; color:#f2f2f2; }
+header .wrap { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:32px; align-items:center; padding-top:36px; padding-bottom:36px; }
+h1 { font-size:clamp(38px,6vw,56px); line-height:1.05; letter-spacing:-.02em; margin:0 0 16px; }
+h2 { font-size:28px; line-height:1.2; letter-spacing:-.01em; margin:0 0 10px; }
+h3 { font-size:18px; margin:0 0 6px; }
+p { margin:0 0 14px; max-width:66ch; }
+section { padding:60px 0 0; }
+footer { padding:60px 0; color:var(--soft); font-size:15px; }
+.soft { color:var(--soft); } header .soft { color:#b5b8bf; }
+.small { font-size:14px; }
+canvas { display:block; width:100%; height:360px; touch-action:pan-y; }
+#event { height:420px; cursor:grab; -webkit-mask-image:radial-gradient(closest-side,#000 82%,transparent); mask-image:radial-gradient(closest-side,#000 82%,transparent); } #event:active { cursor:grabbing; }
+.facts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin:24px 0 0; }
+.facts dt { font-size:14px; color:#b5b8bf; } .facts dd { margin:0; font-size:26px; font-weight:650; white-space:nowrap; }
+.two { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:28px 40px; }
+.controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:16px 28px; margin:16px 0; }
+.controls label { display:block; font-size:15px; }
+label output { float:right; font-weight:600; font-variant-numeric:tabular-nums; }
+input[type=range] { width:100%; height:28px; accent-color:var(--blue); }
+button, .button { display:inline-block; font:inherit; font-weight:600; min-height:44px; padding:8px 18px; border:0; border-radius:8px; background:var(--ink); color:var(--bg); cursor:pointer; text-decoration:none; }
+button.quiet { background:var(--panel); color:var(--ink); }
+header button, header .button { background:#f2f2f2; color:#0b0c0f; } header button.quiet { background:#23262d; color:#f2f2f2; }
+button:disabled { opacity:.5; cursor:default; }
+:focus-visible { outline:3px solid #4a9bf5; outline-offset:2px; }
+.row { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin:12px 0; }
+.answer { background:var(--panel); border-radius:10px; padding:14px 18px; margin:12px 0; min-height:58px; }
+.key { display:flex; flex-wrap:wrap; gap:6px 20px; font-size:14px; color:var(--soft); margin:12px 0 4px; }
+.key i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:-1px; }
+.key i.dot { border-radius:50%; background:var(--ink); } .key i.blue { background:var(--blue); } .key i.orange { background:var(--orange); }
+.scroll { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; }
+th, td { text-align:right; padding:8px 0 8px 14px; border-bottom:1px solid var(--grid); white-space:nowrap; }
+th { font-size:14px; font-weight:500; color:var(--soft); } th:first-child, td:first-child { text-align:left; padding-left:0; }
+td label { display:flex; align-items:center; gap:10px; min-height:28px; cursor:pointer; } td input { width:20px; height:20px; accent-color:var(--blue); }
+tr.off td { color:var(--soft); } tfoot td { border:0; font-weight:650; }
+.formula { font-size:19px; margin:14px 0; }
+.big { font-size:34px; font-weight:650; line-height:1.2; }
+ol, ul { margin:0; padding-left:22px; } li { margin:0 0 10px; max-width:60ch; }
+#tip { position:fixed; z-index:5; pointer-events:none; background:var(--ink); color:var(--bg); font-size:14px; line-height:1.4; padding:7px 11px; border-radius:7px; max-width:240px; opacity:0; white-space:pre-line; }
+a { color:inherit; }
+@media (max-width:760px) { header .wrap, .two { grid-template-columns:minmax(0,1fr); } #event { height:340px; } .facts dd { font-size:21px; } section { padding-top:48px; } canvas { height:320px; } }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div>
+<h1>Find the Higgs</h1>
+<p>In 2012, CERN announced a particle that physicists had chased for nearly 50 years. Here are 278 of the real collisions behind it. See if you can find it too.</p>
+<dl class="facts">
+<div><dt>Mass found</dt><dd id="factMass"></dd></div>
+<div><dt>Strength</dt><dd id="factSigma"></dd></div>
+<div><dt>Odds of luck</dt><dd id="factLuck"></dd></div>
+</dl>
+<div class="row" style="margin-top:24px"><a class="button" href="#find-it">Find it yourself</a><a id="code" hidden style="color:#f2f2f2">See the code</a></div>
+</div>
+<div>
+<canvas id="event" tabindex="0" role="img" aria-label="A real collision in 3D. About a hundred yellow tracks curl out from the middle, and four red muons fly out through the detector. Use the arrow keys to turn it."></canvas>
+<div class="row"><button id="replay" class="quiet">Play again</button><button id="zoom" class="quiet">Zoom in</button><span class="soft small">A real collision from 20 July 2012. Drag to turn it.</span></div>
+</div>
+</div></header>
+
+<main class="wrap">
+<section>
+<h2>Weigh a collision</h2>
+<div class="two">
+<div>
+<p>The Higgs falls apart almost the instant it's made, so nobody sees it directly. Detectors only catch the pieces, like finding the bits of a smashed vase.</p>
+<p>The four red lines above are <strong>muons</strong>, heavier cousins of the electron. Energy and momentum are never lost, so adding up the pieces tells you how heavy the thing they came from was.</p>
+<p class="soft">Untick a muon to leave it out. The 3D picture changes too.</p>
+</div>
+<div>
+<div class="scroll"><table>
+<thead><tr><th scope="col">In GeV</th><th scope="col">Energy</th><th scope="col">px</th><th scope="col">py</th><th scope="col">pz</th></tr></thead>
+<tbody id="muons"></tbody>
+<tfoot><tr id="total"></tr></tfoot>
+</table></div>
+<p class="formula">m = √(E² − px² − py² − pz²)</p>
+<div aria-live="polite"><div class="big" id="weight"></div><div class="soft" id="weightNote"></div></div>
+</div>
+</div>
+</section>
+
+<section>
+<h2>Now do that for all 278</h2>
+<p>Most collisions have nothing to do with the Higgs. Two Z bosons, or one, can leave four particles too. Blue is how many of those CMS's simulation expects.</p>
+<div class="key"><span><i class="dot"></i>CERN's real collisions</span><span><i class="blue"></i>Simulated background</span><span><i class="orange"></i>Simulated Higgs</span></div>
+<canvas id="all" role="img" aria-label="All real collisions by mass. A tall peak near 91 GeV, a small bump near 125 and a wide hump above 180."></canvas>
+<p class="soft">That small orange bump is what all the fuss was about.</p>
+</section>
+
+<section id="find-it">
+<h2>Find it yourself</h2>
+<p>This zooms in on the part that matters. Move your Higgs, in orange, until it explains the dots better than blue alone.</p>
+<div class="key"><span><i class="dot"></i>CERN's real collisions</span><span><i class="blue"></i>Expected without a Higgs</span><span><i class="orange"></i>Your Higgs</span></div>
+<canvas id="find" role="img" aria-label="Real collisions by mass, with the expected background and your Higgs"></canvas>
+<div class="controls">
+<label>Higgs mass <output id="massOut"></output><input id="mass" type="range" min="110" max="150" step="0.1" value="138"></label>
+<label>Higgs events <output id="amountOut"></output><input id="amount" type="range" min="0" max="30" step="0.5" value="10"></label>
+<label>Extra detector blur <output id="blurOut"></output><input id="blur" type="range" min="0" max="10" step="0.5" value="0"></label>
+</div>
+<div class="answer" id="findAnswer" aria-live="polite"></div>
+<div class="row"><button id="solve">Show me the Higgs</button><button id="decoy" class="quiet">Try 145 instead</button></div>
+<p class="soft small">"Sigma" says how surprising a result would be with no Higgs. Physicists ask for 5 before they claim a discovery.</p>
+</section>
+
+<section>
+<h2>Ask a machine</h2>
+<p>Mass alone leaves two lumps, near 125 and 145, that fit equally well. Something else has to settle it.</p>
+<p>A Higgs throws its four pieces out at different angles than ordinary collisions do. A machine learning model studied simulated collisions, then scored the real ones from 0 (looks ordinary) to 1 (looks like a Higgs). It was never told the mass.</p>
+<div class="two">
+<div>
+<h3>What it thinks of each collision</h3>
+<div class="key"><span><i class="dot"></i>Real</span><span><i class="blue"></i>Simulated background</span><span><i class="orange"></i>Simulated Higgs</span></div>
+<canvas id="learn" role="img" aria-label="Machine score against mass for real and simulated collisions"></canvas>
+<div class="controls"><label>Keep only scores above <output id="cutOut"></output><input id="cut" type="range" min="0" max="0.75" step="0.05" value="0"></label></div>
+<div class="answer" id="learnAnswer" aria-live="polite"></div>
+</div>
+<div>
+<h3>A Higgs at every mass</h3>
+<div class="key"><span>Higher means it explains the real collisions better</span></div>
+<canvas id="scan" role="img" aria-label="How well a Higgs of each mass fits, with and without the machine's scores"></canvas>
+<div class="row" style="margin:16px 0; min-height:59px"><button id="toggle">Use the machine's scores</button></div>
+<div class="answer" id="scanAnswer" aria-live="polite"></div>
+</div>
+</div>
+</section>
+
+<section>
+<h2>Could it just be luck?</h2>
+<p>Random collisions sometimes bunch up and look like a particle. To check, invent experiments with <strong>no Higgs at all</strong>, search each one the same way, and see how often luck does as well as the real data.</p>
+<canvas id="luck" role="img" aria-label="The best bump found in each invented experiment"></canvas>
+<div class="row"><button id="run">Run 1,000 experiments</button><button id="reset" class="quiet">Start again</button></div>
+<div class="answer" id="luckAnswer" aria-live="polite"></div>
+</section>
+
+<section>
+<h2>How far to trust this</h2>
+<div class="two">
+<div><h3>What was checked</h3><ul>
+<li><strong>The scales.</strong> The Z boson should weigh 91.19 GeV. The same kind of detector data gives <span id="zs"></span>.</li>
+<li><strong>The sums.</strong> All 278 masses were worked out from scratch and match CMS's own.</li>
+<li><strong>The method.</strong> A Higgs hidden in made-up data at 125 GeV comes back at 125.0.</li>
+<li><strong>The machine.</strong> It was chosen because it helps on made-up data, not because its answer looked better here.</li>
+</ul></div>
+<div><h3>What's simplified</h3><ul>
+<li><strong>It isn't a discovery.</strong> This is a strong hint. CERN passed 5 sigma by also using other ways the Higgs breaks apart.</li>
+<li><strong>Some background is missing:</strong> collisions where something else was mistaken for an electron or muon.</li>
+<li><strong>The machine is less reliable away from 125,</strong> because it only learned what a 125 GeV Higgs looks like.</li>
+<li><strong>The rules for picking events</strong> are close to CMS's, not identical.</li>
+</ul></div>
+</div>
+</section>
+
+<footer>
+<p>Everything here runs in your browser on real data: <a href="https://opendata.cern.ch/record/5200">CMS open data</a> from CERN (CC0). The detector drawing comes from <a href="https://github.com/cms-outreach/ispy-webgl">ispy-webgl</a> (MIT). Not connected to CERN.</p>
+</footer>
+</main>
+<div id="tip" aria-hidden="true"></div>
+<script src="data.js"></script>
+<script>
+const $ = id => document.getElementById(id), css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const [LOW, HIGH] = DATA.window, SIDE = { left: 46, right: 12, top: 18, bottom: 44 };
+
+// --- The physics: the same fit as higgs/fit.py ---
+function look(x, x0, step, line) {  // read a value off an evenly spaced curve
+  const at = (x - x0) / step, i = Math.floor(at);
+  return i < 0 || i >= line.length - 1 ? 0 : line[i] + (at - i) * (line[i + 1] - line[i]);
+}
+const ratioStep = DATA.ratio[1] - DATA.ratio[0], gridStep = DATA.grid[1] - DATA.grid[0];
+let blurred = DATA.higgs;
+function setBlur(percent) {
+  if (!percent) { blurred = DATA.higgs; return; }
+  const wide = percent / 100 / ratioStep, reach = Math.ceil(3 * wide), weights = [];
+  for (let k = -reach; k <= reach; k++) weights.push(Math.exp(-k * k / 2 / wide / wide));
+  const sum = weights.reduce((a, b) => a + b);
+  blurred = DATA.higgs.map(line => line.map((_, i) => {
+    let total = 0;
+    for (let k = -reach; k <= reach; k++) total += weights[k + reach] * (line[i + k] || 0);
+    return total / sum;
+  }));
+}
+const higgsAt = (m, c, mass, shape = blurred) => DATA.share[c] * look(m / mass, DATA.ratio[0], ratioStep, shape[c]) / mass;
+const backAt = (m, c) => look(Math.min(Math.max(m, DATA.grid[0]), DATA.grid.at(-1) - 1e-6), DATA.grid[0], gridStep, DATA.background[c]);
+const S = DATA.scores, slot = (v, edges) => Math.min(Math.max(edges.findLastIndex(e => v >= e), 0), edges.length - 2);
+// How much likelier this score is for a Higgs than for background of the same mass
+const clue = (m, s) => S.higgs[slot(s, S.edges)] / S.background[slot(m, S.slices)][slot(s, S.edges)];
+const events = DATA.mass.map((m, i) => ({ m, c: DATA.channel[i], s: DATA.score[i], clue: clue(m, DATA.score[i]) })).filter(e => e.m > LOW && e.m < HIGH);
+
+// Fit the mix of Higgs and background that explains the events best. `fixed` holds the number of Higgs events still.
+function fit(list, mass, { fixed = null, rounds = 60, shape = blurred, machine = false } = {}) {
+  const totals = [0, 0, 0]; list.forEach(e => totals[e.c]++);
+  const a = list.map(e => higgsAt(e.m, e.c, mass, shape) * (machine ? e.clue : 1)), b = list.map(e => backAt(e.m, e.c));
+  let n = fixed ?? 5, others = totals.slice();
+  for (let r = 0; r < rounds; r++) {
+    let sum = 0; const left = [0, 0, 0];
+    list.forEach((e, i) => { const h = n * a[i], all = h + others[e.c] * b[i], p = all ? h / all : 0; sum += p; left[e.c] += 1 - p; });
+    others = left; if (fixed === null) n = sum;
+  }
+  let gain = 2 * (list.length - n - others[0] - others[1] - others[2]);
+  list.forEach((e, i) => { gain += 2 * Math.log((n * a[i] + others[e.c] * b[i]) / (totals[e.c] * b[i])); });
+  return { n, others, gain };
+}
+const sigma = gain => Math.sign(gain) * Math.sqrt(Math.abs(gain));
+function search(list, step, machine, rounds = 60) {
+  const line = [];
+  for (let mass = 110; mass <= 150.001; mass += step) line.push({ ...fit(list, mass, { shape: DATA.higgs, rounds, machine }), mass });
+  return { line, top: line.reduce((a, b) => b.gain > a.gain ? b : a) };
+}
+const alone = search(events, 0.1, false, 200), helped = search(events, 0.1, true, 200);
+
+// --- Drawing ---
+const plots = {};
+function surface(canvas) {
+  const dpr = window.devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+  const g = canvas.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  return { g, w, h };
+}
+function plot(id, xs, ys, xLabel, yLabel, xTicks, yTicks) {
+  const { g, w, h } = surface($(id));
+  const x = v => SIDE.left + (v - xs[0]) / (xs[1] - xs[0]) * (w - SIDE.left - SIDE.right);
+  const y = v => h - SIDE.bottom - (v - ys[0]) / (ys[1] - ys[0]) * (h - SIDE.top - SIDE.bottom);
+  g.font = "13px system-ui, sans-serif"; g.fillStyle = css("--soft"); g.lineWidth = 1;
+  g.textAlign = "right"; g.textBaseline = "middle";
+  yTicks.forEach(t => { g.strokeStyle = css("--grid"); g.beginPath(); g.moveTo(SIDE.left, y(t)); g.lineTo(w - SIDE.right, y(t)); g.stroke(); g.fillText(t.toLocaleString("en"), SIDE.left - 8, y(t)); });
+  g.strokeStyle = css("--axis"); g.beginPath(); g.moveTo(SIDE.left, y(ys[0])); g.lineTo(w - SIDE.right, y(ys[0])); g.stroke();
+  g.textAlign = "center"; g.textBaseline = "top"; xTicks.forEach(t => g.fillText(t, x(t), h - SIDE.bottom + 6));
+  g.fillText(xLabel, (SIDE.left + w - SIDE.right) / 2, h - 18);
+  g.save(); g.translate(2, (SIDE.top + h - SIDE.bottom) / 2); g.rotate(-Math.PI / 2); g.fillText(yLabel, 0, 0); g.restore();
+  return plots[id] = { g, x, y, w, h };
+}
+// Point at a chart to read it. `say` gets the spot in chart units and pixels, and returns some words or nothing
+function hover(id, say) {
+  const canvas = $(id), tip = $("tip");
+  const show = e => {
+    const box = canvas.getBoundingClientRect(), p = plots[id], px = e.clientX - box.left, py = e.clientY - box.top;
+    const x0 = p.x(0), value = (px - x0) / (p.x(1) - x0), words = px > SIDE.left && px < p.w - SIDE.right ? say(value, px, py, p) : null;
+    tip.style.opacity = words ? 1 : 0; if (!words) return;
+    tip.textContent = words;
+    tip.style.left = Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, e.clientX - tip.offsetWidth / 2)) + "px";
+    tip.style.top = (e.clientY - tip.offsetHeight - 16 < 4 ? e.clientY + 20 : e.clientY - tip.offsetHeight - 16) + "px";
+  };
+  canvas.addEventListener("pointermove", show); canvas.addEventListener("pointerdown", show);
+  ["pointerleave", "pointercancel"].forEach(name => canvas.addEventListener(name, () => tip.style.opacity = 0));
+}
+addEventListener("scroll", () => $("tip").style.opacity = 0, { passive: true });
+function dots(p, points) {  // counts with a line showing how far luck could move them
+  const { g, x, y } = p;
+  points.forEach(([m, n]) => {
+    const e = Math.sqrt(n);
+    g.strokeStyle = css("--ink"); g.lineWidth = 1.5; g.beginPath(); g.moveTo(x(m), y(n - e)); g.lineTo(x(m), y(n + e)); g.stroke();
+    g.fillStyle = css("--ink"); g.strokeStyle = css("--bg"); g.lineWidth = 2; g.beginPath(); g.arc(x(m), y(n), p.w < 500 ? 4 : 5, 0, 7); g.fill(); g.stroke();
+  });
+}
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+// --- The collision in 3D ---
+const C = DATA.collision, calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let yaw = 0.7, pitch = 0.22, close = 0, closer = 0, grown = calm ? 1 : 0, held = false, touched = false, visible = true, last = 0, queued = false;
+const on = [true, true, true, true];
+const trackReach = C.tracks.map(t => t.map(p => Math.hypot(...p))), muonReach = C.muons.map(t => t.map(p => Math.hypot(...p)));
+function drawEvent() {
+  const { g, w, h } = surface($("event")), cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const far = 2100 - 1700 * close, size = Math.min(w, h) * 1.05;
+  const see = (px, py, pz) => { const a = px * cy + pz * sy, b = -px * sy + pz * cy, c = py * cp - b * sp, d = far - (py * sp + b * cp); return d < 30 ? null : [w / 2 + a * size / d, h / 2 - c * size / d]; };
+  g.lineJoin = g.lineCap = "round";
+  g.strokeStyle = `rgba(150,170,200,${0.26 - 0.16 * close})`; g.lineWidth = 0.6; g.beginPath();
+  C.detector.forEach(l => { const a = see(l[0], l[1], l[2]), b = see(l[3], l[4], l[5]); if (a && b) { g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); } }); g.stroke();
+  const path = (points, reach, limit) => { let pen = false; for (let i = 0; i < points.length && (reach[i] <= limit || i < 1); i++) { const s = see(...points[i]); if (!s) { pen = false; continue; } g[pen ? "lineTo" : "moveTo"](s[0], s[1]); pen = true; } };
+  g.strokeStyle = "rgba(255,214,70,.75)"; g.lineWidth = 1; g.beginPath(); C.tracks.forEach((t, i) => path(t, trackReach[i], grown * 1100)); g.stroke();
+  C.muons.forEach((t, i) => { g.strokeStyle = on[i] ? "#ff5a4a" : "rgba(255,90,74,.22)"; g.lineWidth = on[i] ? 3 : 2; g.beginPath(); path(t, muonReach[i], grown * 1100); g.stroke(); });
+}
+function frame(now) {
+  queued = false; const step = Math.min(now - last, 50) / 1000; last = now;
+  if (grown < 1) grown = Math.min(1, grown + step / 1.8);
+  close += (closer - close) * (calm ? 1 : Math.min(1, step * 5)); if (Math.abs(closer - close) < 0.002) close = closer;
+  if (!touched && !calm) yaw += step * 0.12;
+  drawEvent();
+  if (visible && (grown < 1 || close !== closer || (!touched && !calm))) wake();
+}
+function wake() { if (!queued) { queued = true; requestAnimationFrame(frame); } }
+new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) wake(); }).observe($("event"));
+$("event").addEventListener("pointerdown", e => { held = touched = true; $("event").setPointerCapture(e.pointerId); });
+$("event").addEventListener("pointermove", e => { if (!held) return; yaw += e.movementX * 0.008; pitch = Math.max(-1.4, Math.min(1.4, pitch + e.movementY * 0.008)); wake(); });
+["pointerup", "pointercancel"].forEach(n => $("event").addEventListener(n, () => held = false));
+$("event").addEventListener("keydown", e => {
+  const turn = { ArrowLeft: [-0.12, 0], ArrowRight: [0.12, 0], ArrowUp: [0, -0.12], ArrowDown: [0, 0.12] }[e.key];
+  if (!turn) return; e.preventDefault(); touched = true; yaw += turn[0]; pitch = Math.max(-1.4, Math.min(1.4, pitch + turn[1])); wake();
+});
+$("replay").onclick = () => { grown = 0; wake(); };
+$("zoom").onclick = () => { closer = closer ? 0 : 1; $("zoom").textContent = closer ? "Zoom out" : "Zoom in"; wake(); };
+
+// --- Weighing it ---
+const show = v => (v < 0 ? "\u2212" : "") + Math.abs(v).toFixed(1);
+$("muons").innerHTML = C.vectors.map((v, i) => `<tr><td><label><input type="checkbox" checked data-i="${i}">Muon ${i + 1}</label></td>${v.map(n => `<td>${show(n)}</td>`).join("")}</tr>`).join("");
+function weigh() {
+  document.querySelectorAll("#muons input").forEach((box, i) => { on[i] = box.checked; box.closest("tr").className = box.checked ? "" : "off"; });
+  const sum = [0, 1, 2, 3].map(k => C.vectors.reduce((t, v, i) => t + (on[i] ? v[k] : 0), 0)), count = on.filter(Boolean).length;
+  const mass = Math.sqrt(Math.max(sum[0] ** 2 - sum[1] ** 2 - sum[2] ** 2 - sum[3] ** 2, 0));
+  $("total").innerHTML = "<td>Total</td>" + sum.map(n => `<td>${show(n)}</td>`).join("");
+  $("weight").textContent = count ? mass.toFixed(1) + " GeV" : "Nothing to weigh";
+  $("weightNote").textContent = count === 4 ? "Right where the Higgs should be. One collision can't prove it, though: background lands here too." : count > 1 ? "Without every piece, you get the wrong answer." : count ? "One muon weighs about 0.1 GeV, which is too light to show here." : "";
+  drawEvent();
+}
+$("muons").addEventListener("change", weigh);
+
+// --- All of them ---
+const P = DATA.spectrum, spectrum = P.background.map((b, i) => ({ low: P.edges[i], high: P.edges[i + 1], b, h: P.higgs[i], n: DATA.mass.filter(m => m >= P.edges[i] && m < P.edges[i + 1]).length }));
+function drawAllMasses() {
+  const p = plot("all", [70, 350], [0, 26], "mass (GeV)", "collisions per 5 GeV", [100, 150, 200, 250, 300, 350], [0, 5, 10, 15, 20, 25]), { g, x, y } = p;
+  const bar = (s, from, to, colour) => { g.fillStyle = css(colour); g.fillRect(x(s.low), y(to), x(s.high) - x(s.low) + 0.5, y(from) - y(to)); };
+  spectrum.forEach(s => { bar(s, 0, s.b, "--blue"); if (s.h > 0.05) bar(s, s.b, s.b + s.h, "--orange"); });
+  dots(p, spectrum.map(s => [(s.low + s.high) / 2, s.n]));
+  g.fillStyle = css("--ink"); g.textAlign = "left"; g.textBaseline = "middle"; g.font = "600 14px system-ui, sans-serif";
+  const words = p.w < 500 ? [["Z", 101, 19], ["Higgs", 118, 12.5], ["Two Zs", 205, 18]] : [["Z boson, 91", 101, 20], ["Higgs, 125", 119, 12.5], ["Two Z bosons, 182 and up", 218, 15.5]];
+  words.forEach(([t, m, n]) => g.fillText(t, x(m), y(n)));
+}
+hover("all", v => { const s = spectrum.find(s => v >= s.low && v < s.high); return s && `${s.low} to ${s.high} GeV\n${plural(s.n, "real collision")}\n${(s.b + s.h).toFixed(1)} expected${s.h > 0.05 ? `, ${s.h.toFixed(1)} of them Higgs` : ""}`; });
+
+// --- Find it ---
+const WIDE = 2.5, middles = []; for (let m = LOW + WIDE / 2; m < HIGH; m += WIDE) middles.push(m);
+const inBin = middles.map(m => events.filter(e => Math.abs(e.m - m) <= WIDE / 2).length);
+let back, mine;
+function drawFind() {
+  const mass = +$("mass").value, amount = +$("amount").value, blur = +$("blur").value;
+  $("massOut").textContent = mass.toFixed(1) + " GeV"; $("amountOut").textContent = amount; $("blurOut").textContent = blur + "%";
+  setBlur(blur);
+  const f = fit(events, mass, { fixed: amount }), score = sigma(f.gain);
+  const p = plot("find", [LOW, HIGH], [0, 10], "mass (GeV)", "collisions per 2.5 GeV", [110, 120, 130, 140, 150, 160], [0, 2, 4, 6, 8, 10]), { g, x, y } = p;
+  back = m => [0, 1, 2].reduce((t, c) => t + f.others[c] * backAt(m, c), 0) * WIDE;
+  mine = m => [0, 1, 2].reduce((t, c) => t + amount * higgsAt(m, c, mass), 0) * WIDE;
+  const points = []; for (let m = LOW; m <= HIGH; m += 0.1) points.push(m);
+  const area = (top, bottom, colour) => {
+    g.fillStyle = css(colour); g.beginPath();
+    points.forEach((m, i) => g[i ? "lineTo" : "moveTo"](x(m), Math.max(y(top(m)), SIDE.top)));
+    points.slice().reverse().forEach(m => g.lineTo(x(m), Math.max(y(bottom(m)), SIDE.top))); g.fill();
+  };
+  area(back, () => 0, "--blue"); area(m => back(m) + mine(m), back, "--orange");
+  dots(p, middles.map((m, i) => [m, inBin[i]]));
+  const place = Math.abs(mass - 125) < 2 ? 1 : Math.abs(mass - 145) < 2.5 ? 2 : 0;
+  $("findAnswer").innerHTML = amount === 0 ? "No Higgs yet. Can this explain the dots near 125?"
+    : score < 0 ? `<strong>${score.toFixed(1).replace("-", "\u2212")} sigma.</strong> This fits worse than having no Higgs at all.`
+    : score < 1.9 || !place ? `<strong>+${score.toFixed(1)} sigma.</strong> A little better than no Higgs, but luck does this all the time.`
+    : place === 1 ? `<strong>+${score.toFixed(1)} sigma.</strong> This is the Higgs. But try 145: it fits about as well. How would you tell which is real?`
+    : `<strong>+${score.toFixed(1)} sigma.</strong> A good fit, but no particle has ever been found here. Mass alone can be fooled.`;
+}
+hover("find", v => { const i = middles.findIndex(m => Math.abs(v - m) <= WIDE / 2); if (i < 0) return null; const m = middles[i]; return `${(m - WIDE / 2).toFixed(1)} to ${(m + WIDE / 2).toFixed(1)} GeV\n${plural(inBin[i], "real collision")}\n${back(m).toFixed(1)} background, ${mine(m).toFixed(1)} Higgs`; });
+["mass", "amount", "blur"].forEach(id => $(id).addEventListener("input", drawFind));
+const tryAt = target => { const f = alone.line.reduce((a, b) => Math.abs(b.mass - target) < Math.abs(a.mass - target) ? b : a); $("mass").value = f.mass; $("amount").value = f.n; $("blur").value = 0; drawFind(); };
+$("solve").onclick = () => tryAt(125); $("decoy").onclick = () => tryAt(145.3);
+
+// --- Trying every mass ---
+let machine = false;
+function drawScan() {
+  const now = machine ? helped : alone;
+  const { g, x, y } = plot("scan", [110, 150], [0, 4], "Higgs mass being tried (GeV)", "improvement (sigma)", [110, 120, 130, 140, 150], [0, 1, 2, 3, 4]);
+  const trace = (line, colour, width) => { g.strokeStyle = css(colour); g.lineWidth = width; g.lineJoin = "round"; g.beginPath(); line.forEach((f, i) => g[i ? "lineTo" : "moveTo"](x(f.mass), y(Math.sqrt(Math.max(f.gain, 0))))); g.stroke(); };
+  if (machine) trace(alone.line, "--axis", 2);
+  trace(now.line, "--blue", 2.5);
+  const at = target => now.line.filter(f => Math.abs(f.mass - target) < 4).reduce((a, b) => b.gain > a.gain ? b : a);
+  g.fillStyle = css("--ink"); g.textAlign = "center"; g.textBaseline = "bottom"; g.font = "600 14px system-ui, sans-serif";
+  [125, 145].forEach(t => { const f = at(t), s = Math.sqrt(f.gain), top = Math.max(s, machine ? Math.sqrt(Math.max(...alone.line.filter(a => Math.abs(a.mass - t) < 4).map(a => a.gain))) : 0); g.fillText(`${f.mass.toFixed(1)}: ${s.toFixed(1)}`, x(Math.min(f.mass, 146)), y(top) - 8); });
+  $("toggle").textContent = machine ? "Go back to mass only" : "Use the machine's scores";
+  $("scanAnswer").innerHTML = machine ? `With the machine's help, <strong>${now.top.mass.toFixed(1)} GeV</strong> pulls clear. The accepted value is about 125.2. The grey line is mass only.`
+    : "Using mass only, it's a tie. Nothing here says which lump is the real one.";
+}
+hover("scan", v => { const now = machine ? helped : alone, f = now.line[Math.round((v - 110) / 0.1)]; return f && `A Higgs of ${f.mass.toFixed(1)} GeV\n${sigma(Math.max(f.gain, 0)).toFixed(1)} sigma, ${f.n.toFixed(1)} events`; });
+$("toggle").onclick = () => { machine = !machine; drawScan(); };
+
+// --- Machine learning ---
+const KINDS = ["4 muons", "4 electrons", "2 electrons, 2 muons"];
+function drawLearn() {
+  const cut = +$("cut").value; $("cutOut").textContent = cut.toFixed(2);
+  const { g, x, y } = plot("learn", [LOW, HIGH], [0, 1], "mass (GeV)", "machine's score", [110, 120, 130, 140, 150, 160], [0, 0.25, 0.5, 0.75, 1]);
+  const s = DATA.sample;
+  [0, 1].forEach(kind => { g.fillStyle = css(kind ? "--orange" : "--blue"); s.mass.forEach((m, i) => { if (s.higgs[i] !== kind) return; g.globalAlpha = s.score[i] >= cut ? 0.35 : 0.05; g.beginPath(); g.arc(x(m), y(s.score[i]), 2, 0, 7); g.fill(); }); });
+  events.forEach(e => { g.globalAlpha = e.s >= cut ? 1 : 0.15; g.fillStyle = css("--ink"); g.strokeStyle = css("--bg"); g.lineWidth = 2; g.beginPath(); g.arc(x(e.m), y(e.s), 5, 0, 7); g.fill(); g.stroke(); });
+  g.globalAlpha = 1;
+  const near = e => e.m > 121 && e.m < 130, kept = events.filter(e => e.s >= cut);
+  const keep = kind => { const all = s.higgs.map((h, i) => i).filter(i => s.higgs[i] === kind && s.mass[i] > 118 && s.mass[i] < 132); return Math.round(100 * all.filter(i => s.score[i] >= cut).length / all.length); };
+  $("learnAnswer").innerHTML = cut === 0 ? "Each large dot is a real collision. Raise the bar and see which ones survive."
+    : `Near the Higgs (121 to 130 GeV), <strong>${kept.filter(near).length} of ${events.filter(near).length}</strong> real collisions survive. In the simulation, ${keep(1)}% of Higgs events do, and ${keep(0)}% of the background around them.`;
+}
+hover("learn", (v, px, py, p) => {
+  const [e, d] = events.map(e => [e, Math.hypot(p.x(e.m) - px, p.y(e.s) - py)]).reduce((a, b) => b[1] < a[1] ? b : a);
+  return d < 22 ? `${e.m.toFixed(1)} GeV, score ${e.s.toFixed(2)}\n${KINDS[e.c]}${Math.abs(e.m - C.mass) < 0.01 && e.c === 0 ? "\nThe collision at the top of the page" : ""}` : null;
+});
+$("cut").addEventListener("input", drawLearn);
+
+// --- Luck ---
+const climb = line => { let t = 0; return line.map(v => t += v); };
+const ladders = DATA.background.map(climb), noHiggs = [0, 1, 2].map(c => events.filter(e => e.c === c).length);
+function poisson(mean) { let k = 0, p = Math.random(); const stop = Math.exp(-mean); while (p > stop) { p *= Math.random(); k++; } return k; }
+function pretend() {
+  const list = [];
+  noHiggs.forEach((mean, c) => { for (let k = poisson(mean); k > 0; k--) {
+    const at = Math.random() * ladders[c].at(-1); let lo = 0, hi = ladders[c].length - 1;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (ladders[c][mid] < at) lo = mid + 1; else hi = mid; }
+    const m = DATA.grid[lo] + (Math.random() - 0.5) * gridStep, odds = S.background[slot(m, S.slices)];
+    let dice = Math.random() * odds.reduce((a, b) => a + b), bin = 0; while ((dice -= odds[bin]) > 0 && bin < odds.length - 1) bin++;
+    list.push({ m, c, clue: S.higgs[bin] / odds[bin] });
+  } });
+  return list;
+}
+let found = [], busy = false;
+const realSigma = sigma(helped.top.gain), STEP = 0.25;
+const tally = () => { const bars = Array(20).fill(0); found.forEach(s => bars[Math.min(19, Math.floor(s / STEP))]++); return bars; };
+function drawLuck() {
+  const bars = tally(), top = Math.max(10, ...bars) * 1.25, unit = [2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find(u => top / u <= 6) || 10000, ticks = [];
+  for (let t = 0; t <= top; t += unit) ticks.push(t);
+  const { g, x, y } = plot("luck", [0, 5], [0, top], "best bump found (sigma)", "experiments", [0, 1, 2, 3, 4, 5], ticks);
+  bars.forEach((n, i) => { if (n) { g.fillStyle = css("--blue"); g.fillRect(x(i * STEP) + 1, y(n), x(STEP) - x(0) - 2, y(0) - y(n)); } });
+  g.strokeStyle = css("--soft"); g.lineWidth = 1.5; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(x(realSigma), y(0)); g.lineTo(x(realSigma), SIDE.top); g.stroke(); g.setLineDash([]);
+  g.fillStyle = css("--ink"); g.textAlign = "left"; g.textBaseline = "top"; g.fillText(`Real data: ${realSigma.toFixed(1)}`, x(realSigma) + 6, SIDE.top);
+  if (!found.length) { g.fillStyle = css("--soft"); g.textAlign = "center"; g.fillText("Run some experiments to fill this in", x(1.65), y(top / 2)); }
+  const hits = found.filter(s => s >= realSigma).length, share = 100 * hits / Math.max(found.length, 1);
+  $("luckAnswer").innerHTML = !found.length ? "No experiments yet."
+    : `<strong>${hits} of ${found.length.toLocaleString("en")}</strong> experiments with no Higgs had a bump as good as the real one` + (hits ? `: about ${share.toFixed(1)}%. A strong hint, but not proof.` : ". Try running more.");
+}
+hover("luck", v => { const i = Math.floor(v / STEP), n = tally()[i]; return found.length && n !== undefined ? `${(i * STEP).toFixed(2)} to ${((i + 1) * STEP).toFixed(2)} sigma\n${plural(n, "experiment")}` : null; });
+$("run").onclick = () => {
+  if (busy) return; busy = true; $("run").disabled = $("reset").disabled = true; let left = 1000;
+  (function work() {
+    const until = performance.now() + 25;
+    while (left > 0 && performance.now() < until) { found.push(sigma(Math.max(search(pretend(), 1, true, 30).top.gain, 0))); left--; }
+    drawLuck();
+    if (left > 0) setTimeout(work, 16); else { busy = false; $("run").disabled = $("reset").disabled = false; }
+  })();
+};
+$("reset").onclick = () => { found = []; drawLuck(); };
+
+// --- Words that come from the results ---
+const R = DATA.results;
+$("factMass").textContent = R.mass.toFixed(1) + " GeV"; $("factSigma").textContent = R.sigma.toFixed(1) + " sigma"; $("factLuck").textContent = "1 in " + Math.round(100 / R.luck / 5) * 5;
+$("zs").textContent = `${R.z.mu[0].toFixed(1)} from muons and ${R.z.e[0].toFixed(1)} from electrons`;
+const home = location.hostname.match(/^(.+)\.github\.io$/);  // on GitHub Pages, link back to the code
+if (home) { $("code").href = `https://github.com/${home[1]}/${location.pathname.split("/")[1]}`; $("code").hidden = false; }
+
+const drawAll = () => { drawEvent(); drawAllMasses(); drawFind(); drawLearn(); drawScan(); drawLuck(); };
+addEventListener("resize", drawAll); matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawAll); weigh(); drawAll(); wake();
+</script>
+</body>
+</html>
