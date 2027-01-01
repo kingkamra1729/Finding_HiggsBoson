@@ -14,6 +14,10 @@ from .learn import BINS, SLICES, score, score_shapes
 from .measure import luck, measure
 
 PAGE = "docs/data.js"
+NOTICE = """\
+// Collisions: CMS open data (CC0). Detector outline: ispy-webgl, Copyright (c) 2014-2026 iSpy WebGL authors (MIT).
+// Full notices: notices.txt
+"""
 
 
 def numbers(values, places: int) -> list:
@@ -91,7 +95,7 @@ def build() -> dict:
 
 def main() -> None:
     with open(PAGE, "w", encoding="utf8", newline="\n") as file:
-        file.write("const DATA = " + json.dumps(build(), separators=(",", ":")) + ";\n")
+        file.write(NOTICE + "const DATA = " + json.dumps(build(), separators=(",", ":")) + ";\n")
     print(f"saved {PAGE}")
 
 

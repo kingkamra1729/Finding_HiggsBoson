@@ -69,6 +69,12 @@ The data is included, so only `render` and `demo` download anything. `higgs/prep
 | [`prepare.py`](higgs/prepare.py), [`data.py`](higgs/data.py) | Selecting and loading the data |
 | [`event.py`](higgs/event.py), [`render.py`](higgs/render.py) | Drawing a single collision |
 
-## Credits
+## Credits and licence
 
-Data and simulation: CMS open data from CERN (CC0), records [5200](https://opendata.cern.ch/record/5200), [545](https://opendata.cern.ch/record/545) and [304](https://opendata.cern.ch/record/304), and the [Higgs to four leptons files](https://opendata.cern.ch/record/12360). The detector drawing comes from [ispy-webgl](https://github.com/cms-outreach/ispy-webgl) (MIT). Not connected to CERN. MIT licence, see [LICENSE](LICENSE).
+By Liyam ([kingkamra1729](https://github.com/kingkamra1729)) and Asmi ([asmi14march](https://github.com/asmi14march)).
+
+- **Code:** MIT, see [LICENSE](LICENSE).
+- **Data and simulation:** CMS open data from CERN (CC0).
+- **Detector drawing:** [ispy-webgl](https://github.com/cms-outreach/ispy-webgl) (MIT).
+
+[THIRD-PARTY.md](THIRD-PARTY.md) has the full notices and data references. This is an independent project, not checked or approved by CERN or CMS.
